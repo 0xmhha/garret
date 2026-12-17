@@ -332,6 +332,39 @@ func (q *Queries) ListUserCertificates(ctx context.Context, userID string) ([]Cl
 	return items, nil
 }
 
+const listUsernamesWithoutActiveCertificate = `-- name: ListUsernamesWithoutActiveCertificate :many
+SELECT u.username FROM users u
+WHERE u.disabled_at IS NULL AND u.removed_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM client_certificates c
+    WHERE c.user_id = u.id AND c.revoked_at IS NULL AND c.not_after > ?
+  )
+ORDER BY u.username
+`
+
+func (q *Queries) ListUsernamesWithoutActiveCertificate(ctx context.Context, notAfter int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listUsernamesWithoutActiveCertificate, notAfter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			return nil, err
+		}
+		items = append(items, username)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
 SELECT id, username, display_name, password_hash, role, created_at, disabled_at, removed_at FROM users ORDER BY username
 `

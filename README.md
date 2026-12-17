@@ -178,7 +178,18 @@ Members join in one of two ways, chosen when the server first starts:
    the server's own names and network, so trusting it does not let garret
    speak for other sites.
 
-`garret serve --client-cert=on|off` overrides the choice for one run.
+`garret serve --client-cert=on|off` overrides the choice for one run. To
+change the kept choice, run this on the host and restart the server:
+
+```sh
+garret admin join-mode browser   # or enroll; without an argument, shows the mode
+```
+
+Switching to `enroll` lists the accounts that have no client certificate,
+because they cannot sign in until they have one. Certificates already
+issued stay valid, so switching back needs no new enrollment. The change
+is recorded in the audit log. The startup banner, and so
+`scripts/garret.sh start`, shows the active mode on the `join mode` line.
 
 To remove someone who left, disable them under Administration and then
 remove them. Their username becomes free again, while their reviews and

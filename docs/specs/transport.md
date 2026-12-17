@@ -55,7 +55,11 @@ where they apply and marked **(review)**.
      (`join-mode`: `enroll` or `browser`, decision D14). On the first start
      with no kept mode, `serve` asks how members will join when standard
      input is a terminal, and otherwise takes `enroll`; either way it keeps
-     the answer. The flag wins for one run and never changes the kept mode.
+     the answer. The flag wins for one run and never changes the kept mode;
+     when it runs the other mode, `serve` prints a note naming the kept one.
+   - `garret admin join-mode enroll|browser` changes the kept mode (7).
+     A kept value other than `enroll` or `browser` stops `serve` with an
+     error that names this command.
    - `--insecure-http`: plain HTTP, implies `--client-cert=off`, warning at
      every start.
 4. Active serials are loaded once before the first `Accept` **(review)**,
@@ -121,8 +125,10 @@ Startup, in order; any failure stops the process before a listener opens:
    connections.
 5. Repairs: `RemoveOrphanRepositories` and `RepairPins`; each result is
    logged.
-6. `RefreshActive` once, then print the main URL, the allowed networks and
-   the CA fingerprint, and the warnings for `--client-cert=off` and
+6. `RefreshActive` once, then print the main URL, the allowed networks, the
+   join mode (`join mode enroll (client certificates on)` or `join mode
+   browser (client certificates off)`, before the CA fingerprint so that
+   `scripts/garret.sh start` shows it) and the CA fingerprint, and the warnings for `--client-cert=off` and
    `--insecure-http`. Warn when disk encryption appears to be off
    (security.md, Data at rest): on macOS when `fdesetup status` does not
    report `FileVault is On`; on Linux when no device-mapper device under
@@ -411,6 +417,7 @@ before the access list is changed.
 |---|---|
 | `garret serve` | Start the server. Flags: `--data`, `--host`, `--allow` (repeatable CIDR), `--listen`, `--enroll-listen`, `--client-cert=on\|off` (default: the mode chosen at the first start, D14), `--tls-cert`, `--tls-key`, `--insecure-http` |
 | `garret admin setup` | On the host: open the data directory directly, create the first administrator (prompting for the account like `enroll`), issue the administrator's certificate and install it on this machine. Refuses once an administrator exists |
+| `garret admin join-mode [--data DIR] [enroll\|browser]` | On the host: without an argument, print the kept join mode. With one, keep it in the data directory from the next start (D14) and record `server.join_mode_changed` (`from`, `to`, no actor) in the audit log in the same transaction. Issued certificates and invitations are unchanged; switching to `enroll` prints the enabled accounts without an active certificate. Refuses when the data directory does not exist |
 | `garret enroll <link>` | 6.2 |
 | `garret renew [--server <url>]` | 6.3; without `--server`, renews every installed server that is due |
 | `garret version` | Version and Git commit of the build |

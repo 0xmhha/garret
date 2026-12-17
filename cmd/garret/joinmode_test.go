@@ -98,3 +98,31 @@ func TestAskJoinMode(t *testing.T) {
 		}
 	}
 }
+
+func TestOverriddenJoinMode(t *testing.T) {
+	tests := []struct {
+		name      string
+		flagSet   bool
+		flagCerts bool
+		stored    string
+		want      joinMode
+	}{
+		{name: "no flag", stored: "browser", want: ""},
+		{name: "flag off over kept enroll", flagSet: true, stored: "enroll", want: joinEnroll},
+		{name: "flag on over kept browser", flagSet: true, flagCerts: true, stored: "browser", want: joinBrowser},
+		{name: "flag agrees with the kept mode", flagSet: true, flagCerts: true, stored: "enroll", want: ""},
+		{name: "flag before the first start", flagSet: true, want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files := &memFiles{files: map[string][]byte{}}
+			if tt.stored != "" {
+				files.files[joinModeFile] = []byte(tt.stored + "\n")
+			}
+			cfg := config.Serve{ClientCertsSet: tt.flagSet, ClientCerts: tt.flagCerts}
+			if got := overriddenJoinMode(cfg, files); got != tt.want {
+				t.Fatalf("overridden %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

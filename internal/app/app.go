@@ -264,6 +264,11 @@ func (a *App) banner() {
 	for _, p := range a.allowed {
 		_, _ = fmt.Fprintf(w, "  allowed network %s\n", p)
 	}
+	if a.cfg.ClientCerts {
+		_, _ = fmt.Fprintln(w, "  join mode enroll (client certificates on)")
+	} else {
+		_, _ = fmt.Fprintln(w, "  join mode browser (client certificates off)")
+	}
 	_, _ = fmt.Fprintf(w, "  CA fingerprint (SHA-256) %s\n", pki.Fingerprint(a.ca.Cert))
 	if !a.cfg.ClientCerts {
 		_, _ = fmt.Fprintln(w, "warning: client certificates are off; any device on the allowed networks can reach the login page")

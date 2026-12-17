@@ -109,6 +109,7 @@ type Querier interface {
 	ListUpdatesAfter(ctx context.Context, arg ListUpdatesAfterParams) ([]CollabUpdate, error)
 	ListUserAccessTokens(ctx context.Context, userID string) ([]AccessToken, error)
 	ListUserCertificates(ctx context.Context, userID string) ([]ClientCertificate, error)
+	ListUsernamesWithoutActiveCertificate(ctx context.Context, notAfter int64) ([]string, error)
 	ListUsers(ctx context.Context) ([]User, error)
 	MakeCommentPlaceholder(ctx context.Context, arg MakeCommentPlaceholderParams) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) error
