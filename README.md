@@ -132,7 +132,7 @@ tagged commit ([release.md](docs/specs/release.md)). The macOS binaries are
 not notarized: download with `curl`, or allow the first run under System
 Settings › Privacy & Security.
 
-To build from source instead: `make release` (needs Go 1.26.11 or newer and
+To build from source instead: `make release` (needs Go 1.26.12 or newer and
 Node 24), which writes `bin/garret`. Then:
 
 ```sh
