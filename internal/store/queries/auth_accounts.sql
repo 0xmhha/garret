@@ -58,3 +58,12 @@ UPDATE client_certificates SET revoked_at = ? WHERE serial = ? AND revoked_at IS
 -- name: ListActiveSerials :many
 SELECT c.serial FROM client_certificates c JOIN users u ON u.id = c.user_id
 WHERE c.revoked_at IS NULL AND u.disabled_at IS NULL;
+
+-- name: ListUsernamesWithoutActiveCertificate :many
+SELECT u.username FROM users u
+WHERE u.disabled_at IS NULL AND u.removed_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM client_certificates c
+    WHERE c.user_id = u.id AND c.revoked_at IS NULL AND c.not_after > ?
+  )
+ORDER BY u.username;

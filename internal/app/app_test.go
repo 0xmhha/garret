@@ -116,7 +116,7 @@ func signIn(t *testing.T, c *http.Client, base, origin string) int {
 
 func TestAppRequiresClientCertificates(t *testing.T) {
 	a, out, stop := start(t, testConfig(t, true))
-	for _, want := range []string{a.MainURL(), "192.168.1.0/24", a.Fingerprint()} {
+	for _, want := range []string{a.MainURL(), "192.168.1.0/24", a.Fingerprint(), "join mode enroll (client certificates on)"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("banner lacks %q:\n%s", want, out.String())
 		}
@@ -138,6 +138,9 @@ func TestAppServesWithCertificatesOff(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "client certificates are off") {
 		t.Errorf("no warning:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "join mode browser (client certificates off)\n  CA fingerprint") {
+		t.Errorf("join mode not shown before the CA fingerprint:\n%s", out.String())
 	}
 	resp, err := get(clientFor(a, nil), a.MainURL()+"/")
 	if err != nil {

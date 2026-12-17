@@ -25,7 +25,10 @@ const joinModeFile = "join-mode"
 // joinModeTries is how many unreadable answers the first start accepts.
 const joinModeTries = 3
 
-var errJoinModeAnswer = errors.New("answer 1 or 2")
+var (
+	errJoinModeAnswer = errors.New("answer 1 or 2")
+	errJoinModeName   = fmt.Errorf("join mode must be %s or %s", joinEnroll, joinBrowser)
+)
 
 // fileStore is the part of the data directory the mode lives in.
 type fileStore interface {
@@ -41,29 +44,70 @@ func resolveClientCerts(cfg config.Serve, dir fileStore, ask func() (joinMode, e
 	if cfg.ClientCertsSet {
 		return cfg.ClientCerts, nil
 	}
-	b, err := dir.ReadFile(joinModeFile)
-	switch {
-	case err == nil:
-		switch joinMode(strings.TrimSpace(string(b))) {
-		case joinEnroll:
-			return true, nil
-		case joinBrowser:
-			return false, nil
-		}
-		return false, fmt.Errorf("%s in the data directory holds %q; delete it to choose again", joinModeFile, strings.TrimSpace(string(b)))
-	case !errors.Is(err, fs.ErrNotExist):
+	mode, err := keptJoinMode(dir)
+	if err != nil {
 		return false, err
 	}
-	mode := joinEnroll
+	if mode != "" {
+		return mode == joinEnroll, nil
+	}
+	mode = joinEnroll
 	if ask != nil {
 		if mode, err = ask(); err != nil {
 			return false, err
 		}
 	}
-	if err := dir.WriteFile(joinModeFile, []byte(string(mode)+"\n")); err != nil {
-		return false, fmt.Errorf("keep the join mode: %w", err)
+	if err := keepJoinMode(dir, mode); err != nil {
+		return false, err
 	}
 	return mode == joinEnroll, nil
+}
+
+// keptJoinMode returns the mode kept in the data directory, or "" when none
+// is kept yet.
+func keptJoinMode(dir fileStore) (joinMode, error) {
+	b, err := dir.ReadFile(joinModeFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	mode, err := parseJoinMode(strings.TrimSpace(string(b)))
+	if err != nil {
+		return "", fmt.Errorf("%s in the data directory holds %q; run garret admin join-mode to choose again", joinModeFile, strings.TrimSpace(string(b)))
+	}
+	return mode, nil
+}
+
+// keepJoinMode writes mode to the data directory.
+func keepJoinMode(dir fileStore, mode joinMode) error {
+	if err := dir.WriteFile(joinModeFile, []byte(string(mode)+"\n")); err != nil {
+		return fmt.Errorf("keep the join mode: %w", err)
+	}
+	return nil
+}
+
+// parseJoinMode accepts the name of a join mode.
+func parseJoinMode(s string) (joinMode, error) {
+	switch m := joinMode(s); m {
+	case joinEnroll, joinBrowser:
+		return m, nil
+	}
+	return "", errJoinModeName
+}
+
+// overriddenJoinMode returns the kept mode when a --client-cert or
+// --insecure-http flag runs this start in the other mode, or "" otherwise.
+func overriddenJoinMode(cfg config.Serve, dir fileStore) joinMode {
+	if !cfg.ClientCertsSet {
+		return ""
+	}
+	kept, err := keptJoinMode(dir)
+	if err != nil || kept == "" || (kept == joinEnroll) == cfg.ClientCerts {
+		return ""
+	}
+	return kept
 }
 
 // askJoinMode asks how members will join, with enroll as the default.

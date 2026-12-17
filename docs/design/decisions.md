@@ -248,6 +248,24 @@ Later starts use the kept answer. `--client-cert=on|off` still wins for one
 run without changing it; a start without a terminal and without a kept
 answer uses client certificates on and keeps that.
 
+`garret admin join-mode enroll|browser`, run on the host, changes the kept
+answer from the next start, and records `server.join_mode_changed` in the
+audit log. It changes nothing else: issued certificates and open
+invitations stay, so a team can switch back without enrolling again.
+Switching to enroll lists the enabled accounts without an active
+certificate, since they cannot sign in until they have one. The startup
+banner names the active mode in both modes.
+
+- **Why a command**: a flag that also stored the mode would sit next to
+  `--client-cert`, which applies to one run only, and a forgotten flag is
+  what left a team in the wrong mode. A separate command on the host, like
+  `garret admin setup`, is a deliberate step.
+- **Rejected for the change**: a storing `serve` flag (above); refusing to
+  switch to enroll while accounts lack certificates (the one-run flag
+  already allows it, and the list makes the consequence visible); revoking
+  certificates or invitations when switching to browser (makes switching
+  back cost every member a new enrollment).
+
 - **Why**: some teams cannot ask members to install and run a program, and
   the server already supports both modes. Asking at the first start makes
   the choice deliberate and visible instead of a flag a team has to know

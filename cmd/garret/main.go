@@ -38,6 +38,7 @@ const (
 	enrollSynopsis = "garret enroll [--dry-run] <invitation link>"
 	renewSynopsis  = "garret renew [--server URL]"
 	setupSynopsis  = "garret admin setup [flags]"
+	modeSynopsis   = "garret admin join-mode [--data DIR] [enroll|browser]"
 )
 
 const usage = `usage: garret <command> [flags]
@@ -45,6 +46,8 @@ const usage = `usage: garret <command> [flags]
 commands:
   serve          start the server
   admin setup    create the first administrator, on the server's machine
+  admin join-mode
+                 show or change how members join, on the server's machine
   enroll <link>  join a server with an invitation link
   renew          renew this device's certificates
   version        print the version and Git commit
@@ -85,6 +88,9 @@ func runWith(args []string, d deps) int {
 	case "admin":
 		if len(args) > 1 && args[1] == "setup" {
 			return adminSetup(args[2:], d)
+		}
+		if len(args) > 1 && args[1] == "join-mode" {
+			return adminJoinMode(args[2:], d)
 		}
 		_, _ = fmt.Fprint(stderr, usage)
 		return exitUsage
@@ -152,6 +158,9 @@ func serve(args []string, stdout, stderr io.Writer) int {
 	if cfg.ClientCerts, err = resolveClientCerts(cfg, dir, ask); err != nil {
 		_, _ = fmt.Fprintf(stderr, "garret serve: %v\n", err)
 		return exitError
+	}
+	if kept := overriddenJoinMode(cfg, dir); kept != "" {
+		_, _ = fmt.Fprintf(stdout, "note: a flag overrides the kept join mode %s for this run; garret admin join-mode changes the kept mode\n", kept)
 	}
 	if !cfg.ClientCerts {
 		_, _ = fmt.Fprintln(stdout, "Members join with a browser: after garret admin setup, create their accounts under Administration.")
