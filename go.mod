@@ -1,6 +1,6 @@
 module github.com/0xmhha/garret
 
-go 1.26.11
+go 1.26.12
 
 tool (
 	github.com/sqlc-dev/sqlc/cmd/sqlc
